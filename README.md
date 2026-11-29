@@ -15,6 +15,7 @@ Two headers:
 | `include/vtpen_scene.h` | `Symbol` and `Scene` (objects you can move, turn and remove), `CellSender` (send only what changed) |
 | `include/vtpen_probe.h` | `Probe` and `Capabilities`: ask the terminal whether it can show pictures (no input or output of its own) |
 | `include/vtpen_probe_posix.h` | `probe_terminal()`: does the asking and reading on a Unix terminal |
+| `include/vtpen_probe_win.h` | the same `probe_terminal()` for the Windows console (Windows 10 or later; Windows Terminal shows Sixel) |
 
 Also in this folder: `tools/vtprobe.cpp`, a program you run inside a terminal to see
 what it supports and to try the library (ten pages), and `tests/`.
@@ -98,7 +99,8 @@ if (cap.usable()) {
 ```
 
 `usable()` means the terminal answered, says it can draw Sixel, and told us how big a
-character cell is. Without the POSIX helper, send `vtpen::Probe::questions()` yourself,
+character cell is. On Windows include `vtpen_probe_win.h` instead, which has the same
+`probe_terminal()` for the console. Without either helper, send `vtpen::Probe::questions()` yourself,
 read until `Probe::complete(reply)`, and call `Probe::parse(reply)`.
 
 What `Capabilities` holds: whether Sixel is available; whether ReGIS is (`regis`: feature 3 in the terminal's "what are you" answer, or it calls itself a VT125); `graphics()`, which says what to draw with, best first: `Graphics::Regis` if the terminal has ReGIS (no cell size needed), else `Graphics::Sixel` if `usable()`, else `Graphics::None`; the largest picture and the
@@ -258,7 +260,9 @@ A command with no colour of its own takes the colour of the object it is in.
 "what are you", which every terminal answers); `Probe::complete(reply)` true once the
 answer to it has arrived; `Probe::parse(reply)` returns `Capabilities`.
 `probe_terminal(in_fd = 0, out_fd = 1, timeout_ms = 1000, cursor_test = false, typed = nullptr)` does all of
-it, putting the terminal in raw mode meanwhile and back afterwards.
+it, putting the terminal in raw mode meanwhile and back afterwards. On Windows the
+descriptors are the C runtime's (0 and 1 are stdin and stdout); the console input is put
+in virtual-terminal mode while it waits.
 
 `Capabilities`: `answered`, `sixel`, `usable()`, `max_width`, `max_height`,
 `colour_registers`, `cols`, `rows`, `cell_w`, `cell_h`, `window_w`, `window_h`, `name`,
@@ -299,6 +303,8 @@ limit is another matter (ask with `ESC [ ? 2 ; 1 ; 0 S`).
 ./m            build the vtprobe tool
 ./m test       also build and run the tests, with address, undefined-behaviour and
                float-conversion sanitizers
+m.bat test     on Windows (Visual C++): build and run the tests that run there, with
+               warnings as errors (not vtprobe or the POSIX probe test)
 ```
 
 The tests decode the Sixel the library writes and compare it with the canvas; fills are
